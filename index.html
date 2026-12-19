@@ -169,7 +169,7 @@
           </h2>
           <div class="flex gap-2 mb-2">
             <div class="relative flex-1">
-              <input type="text" id="searchInput" oninput="toggleSearchClearBtn(); applyFilters();" placeholder="코디 이름 검색 (한글 또는 일본어)..."
+              <input type="text" id="searchInput" oninput="toggleSearchClearBtn(); applyFilters();" placeholder="코디 이름, 라인그룹, 메모 검색..."
                 class="w-full pl-9 pr-8 py-2 bg-white rounded-2xl border border-pink-200 text-xs focus:outline-none focus:border-pink-400">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
               <button id="searchClearBtn" onclick="clearSearchInput()" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 hidden">
@@ -249,7 +249,7 @@
 
       <div id="codyGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
 
-      <!-- 더보기 버튼 (초기 렌더링 부하 최소화) -->
+      <!-- 더보기 버튼 -->
       <div id="loadMoreWrapper" class="hidden text-center mt-6 no-print">
         <button onclick="loadMoreItems()" class="px-6 py-2.5 bg-white border border-pink-300 text-pink-600 hover:bg-pink-50 rounded-2xl text-xs font-bold shadow-sm transition">
           더보기 (+40개)
@@ -308,9 +308,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">세부 시즌 / 탄 (중복 선택 가능)</label>
-            <div id="modalSubCatContainer" class="bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-36 overflow-y-auto custom-scrollbar flex flex-wrap gap-2">
-              <!-- JS로 주입 -->
-            </div>
+            <div id="modalSubCatContainer" class="bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-36 overflow-y-auto custom-scrollbar flex flex-wrap gap-2"></div>
           </div>
         </div>
 
@@ -324,8 +322,9 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">디자인 라인그룹 (선택)</label>
-            <input type="text" id="designGroup" placeholder="예: 토끼 인형"
+            <input type="text" id="designGroup" list="designGroupSuggestions" placeholder="예: 토끼 인형"
               class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-pink-400">
+            <datalist id="designGroupSuggestions"></datalist>
           </div>
           <div class="pt-4 flex items-center gap-2">
             <input type="checkbox" id="isOwnedCheck" class="w-4 h-4 text-pink-500 rounded focus:ring-pink-400 cursor-pointer">
@@ -342,7 +341,6 @@
 
         <!-- MAIN IMAGE & FRIEND CARD -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- MAIN IMAGE -->
           <div>
             <div class="flex justify-between items-center mb-1">
               <label class="block text-xs font-bold text-slate-600">대표 사진 (클릭/Ctrl+V)</label>
@@ -355,7 +353,6 @@
             </div>
           </div>
 
-          <!-- FRIEND CARD -->
           <div>
             <div class="flex justify-between items-center mb-1">
               <label class="block text-xs font-bold text-purple-600">프렌즈 카드 사진 (선택/Ctrl+V)</label>
@@ -369,14 +366,13 @@
           </div>
         </div>
 
-        <!-- 5 QR CODES (고선명 무손실 PNG 유지) -->
+        <!-- 5 QR CODES -->
         <div class="border-t border-pink-100 pt-3">
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-black text-purple-600">부위별 QR 코드 등록 (클릭 후 Ctrl+V 가능)</label>
-            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">스캔용 고선명 PNG 원본 보존</span>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">550px 흑백 고선명 PNG</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-            
             <div id="qrBox_all" tabindex="0" onclick="setActiveQrTarget('all')" class="bg-pink-50/50 p-2 rounded-xl border-2 border-pink-100 focus:border-pink-500 flex flex-col justify-between cursor-pointer outline-none transition">
               <span class="text-[11px] font-bold text-pink-600 block mb-1">전체</span>
               <input type="file" id="qr_all_input" accept="image/*" onchange="handleQrUpload(event, 'all')" class="hidden">
@@ -426,7 +422,6 @@
               </div>
               <img id="qr_shoes_preview" class="w-10 h-10 mx-auto mt-1 object-cover rounded hidden border qr-crisp">
             </div>
-
           </div>
         </div>
 
@@ -438,7 +433,6 @@
             저장하기
           </button>
         </div>
-
       </form>
     </div>
   </div>
@@ -468,10 +462,7 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-
-    // 오프라인 로컬 캐시(IndexedDB) 활성화: 재방문 시 서버 대기 없이 즉시 코디 로딩
     db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-
     const codiesCollection = db.collection('codies');
 
     const CATEGORIES = {
@@ -522,21 +513,21 @@
         'ファ': '파', 'フィ': '피', 'フェ': '페', 'フォ': '포', 'ウィ': '위', 'ウェ': '웨',
         'ウォ': '워', 'チェ': '체', 'シェ': '셰', 'ジェ': '제', 'ヴァ': '바', 'ヴィ': '비',
         'ヴェ': '베', 'ヴォ': '보', 'ツァ': '차', 'ツィ': '치', 'ツェ': '체', 'ツォ': '초',
-        'ア': '아', 'イ': '이', 'ウ': '우', 'エ': '에', 'オ': '오', 
-        'カ': '카', 'キ': '키', 'ク': '쿠', 'ケ': '케', 'コ': '코', 
-        'サ': '사', 'シ': '시', 'ス': '스', 'セ': '세', 'ソ': '소', 
-        'タ': '타', 'チ': '치', 'ツ': '츠', 'テ': '테', 'ト': '토', 
-        'ナ': '나', 'ニ': '니', 'ヌ': '누', 'ネ': '네', 'ノ': '노', 
-        'ハ': '하', 'ヒ': '히', 'フ': '푸', 'ヘ': '헤', 'ホ': '호', 
-        'マ': '마', 'ミ': '미', 'ム': '무', 'メ': '메', 'モ': '모', 
-        'ヤ': '야', 'ユ': '유', 'ヨ': '요', 
-        'ラ': '라', 'リ': '리', 'ル': '루', 'レ': '레', 'ロ': '로', 
-        'ワ': '와', 'ヲ': '오', 'ン': 'ㄴ', 
-        'ガ': '가', 'ギ': '기', 'グ': '구', 'ゲ': '게', 'ゴ': '고', 
-        'ザ': '자', 'ジ': '지', 'ズ': '즈', 'ゼ': '제', 'ゾ': '조', 
-        'ダ': '다', 'ヂ': '지', 'ヅ': '즈', 'デ': '데', 'ド': '도', 
-        'バ': '바', 'ビ': '비', 'ブ': '부', 'ベ': '베', 'ボ': '보', 
-        'パ': '파', 'ピ': '피', 'プ': '푸', 'ペ': '페', 'ポ': '포', 
+        'ア': '아', 'イ': '이', 'ウ': '우', 'エ': '에', 'オ': '오',
+        'カ': '카', 'キ': '키', 'ク': '쿠', 'ケ': '케', 'コ': '코',
+        'サ': '사', 'シ': '시', 'ス': '스', 'セ': '세', 'ソ': '소',
+        'タ': '타', 'チ': '치', 'ツ': '츠', 'テ': '테', 'ト': '토',
+        'ナ': '나', 'ニ': '니', 'ヌ': '누', 'ネ': '네', 'ノ': '노',
+        'ハ': '하', 'ヒ': '히', 'フ': '푸', 'ヘ': '헤', 'ホ': '호',
+        'マ': '마', 'ミ': '미', 'ム': '무', 'メ': '메', 'モ': '모',
+        'ヤ': '야', 'ユ': '유', 'ヨ': '요',
+        'ラ': '라', 'リ': '리', 'ル': '루', 'レ': '레', 'ロ': '로',
+        'ワ': '와', 'ヲ': '오', 'ン': 'ㄴ',
+        'ガ': '가', 'ギ': '기', 'グ': '구', 'ゲ': '게', 'ゴ': '고',
+        'ザ': '자', 'ジ': '지', 'ズ': '즈', 'ゼ': '제', 'ゾ': '조',
+        'ダ': '다', 'ヂ': '지', 'ヅ': '즈', 'デ': '데', 'ド': '도',
+        'バ': '바', 'ビ': '비', 'ブ': '부', 'ベ': '베', 'ボ': '보',
+        'パ': '파', 'ピ': '피', 'プ': '푸', 'ペ': '페', 'ポ': '포',
         'ッ': 'ㅅ', 'ー': '', 'ァ': '아', 'ィ': '이', 'ゥ': '우', 'ェ': '에', 'ォ': '오',
         'ゃ': '야', 'ゅ': '유', 'ょ': '요', 'ぁ': '아', 'ぃ': '이', 'ぅ': '우', 'ぇ': '에', 'ぉ': '오'
       };
@@ -589,6 +580,7 @@
     let currentColor = 'ALL';
     let searchImgColorVec = null;
     let searchImgLayoutVec = null;
+    let searchImgEdgeVec = null;
 
     let tempQrStore = { all: null, acc: null, top: null, bottom: null, shoes: null };
     let tempMainImg = null;
@@ -596,22 +588,12 @@
     let activeImgTarget = 'main';
     let activeQrTarget = 'all';
 
-    function setActiveImgTarget(target) {
-      activeImgTarget = target;
-    }
-
-    function setActiveQrTarget(key) {
-      activeQrTarget = key;
-    }
+    function setActiveImgTarget(target) { activeImgTarget = target; }
+    function setActiveQrTarget(key) { activeQrTarget = key; }
 
     function toggleSearchClearBtn() {
       const val = document.getElementById('searchInput').value;
-      const clearBtn = document.getElementById('searchClearBtn');
-      if (val) {
-        clearBtn.classList.remove('hidden');
-      } else {
-        clearBtn.classList.add('hidden');
-      }
+      document.getElementById('searchClearBtn').classList.toggle('hidden', !val);
     }
 
     function clearSearchInput() {
@@ -620,15 +602,12 @@
       applyFilters();
     }
 
-    // 일반 사진(대표 사진, 프렌즈 카드)용 빠른 JPEG 압축
     function compressImageFile(file, maxWidth, maxHeight, quality, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          let width = img.width;
-          let height = img.height;
-
+          let width = img.width, height = img.height;
           if (width > maxWidth || height > maxHeight) {
             if (width > height) {
               height = Math.round((height * maxWidth) / width);
@@ -638,16 +617,12 @@
               height = maxHeight;
             }
           }
-
           const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
+          canvas.width = width; canvas.height = height;
           const ctx = canvas.getContext('2d');
-          
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
-
           callback(canvas.toDataURL('image/jpeg', quality));
         };
         img.src = e.target.result;
@@ -655,16 +630,13 @@
       reader.readAsDataURL(file);
     }
 
-    // QR 코드 전용 무손실 고선명 PNG 처리 (보간 끔 + 원본 해상도 우선 보존)
     function processQrImageSharp(file, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 1400; // Firestore 1MB 문서 한도 보호하면서 QR은 초고선명 유지
-          let width = img.width;
-          let height = img.height;
-
+          const maxDim = 550;
+          let width = img.width, height = img.height;
           if (width > maxDim || height > maxDim) {
             if (width > height) {
               height = Math.round((height * maxDim) / width);
@@ -674,14 +646,21 @@
               height = maxDim;
             }
           }
-
           const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
+          canvas.width = width; canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(img, 0, 0, width, height);
 
+          const imgData = ctx.getImageData(0, 0, width, height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+            const val = gray > 150 ? 255 : 0;
+            d[i] = d[i + 1] = d[i + 2] = val;
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(imgData, 0, 0);
           callback(canvas.toDataURL('image/png'));
         };
         img.src = e.target.result;
@@ -689,64 +668,57 @@
       reader.readAsDataURL(file);
     }
 
-    // Ctrl+V 붙여넣기 글로벌 이벤트
     window.addEventListener('paste', (e) => {
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
-
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf('image') !== -1) {
           const file = items[i].getAsFile();
-          if (file) {
-            const isAddModalOpen = !document.getElementById('addModal').classList.contains('hidden');
-            if (isAddModalOpen) {
-              const activeEl = document.activeElement;
-              const isQrBoxFocused = activeEl && activeEl.id && activeEl.id.startsWith('qrBox_');
-
-              if (isQrBoxFocused) {
-                processQrImageSharp(file, (sharpPngUrl) => {
-                  tempQrStore[activeQrTarget] = sharpPngUrl;
-                  const prev = document.getElementById(`qr_${activeQrTarget}_preview`);
-                  const delBtn = document.getElementById(`qr_${activeQrTarget}_del`);
-                  prev.src = sharpPngUrl;
-                  prev.classList.remove('hidden');
-                  delBtn.classList.remove('hidden');
-                });
-              } else if (activeImgTarget === 'friend') {
-                compressImageFile(file, 700, 700, 0.85, (compressedUrl) => {
-                  tempFriendCard = compressedUrl;
-                  const prev = document.getElementById('friendCardPreview');
-                  prev.src = tempFriendCard;
-                  prev.classList.remove('hidden');
-                  document.getElementById('friendCardPrompt').classList.add('hidden');
-                  document.getElementById('removeFriendCardBtn').classList.remove('hidden');
-                });
-              } else {
-                compressImageFile(file, 800, 800, 0.85, (compressedUrl) => {
-                  tempMainImg = compressedUrl;
-                  const prev = document.getElementById('codyImgPreview');
-                  prev.src = tempMainImg;
-                  prev.classList.remove('hidden');
-                  document.getElementById('mainImgPrompt').classList.add('hidden');
-                  document.getElementById('removeMainImgBtn').classList.remove('hidden');
-                });
-              }
+          if (!file) continue;
+          const isAddModalOpen = !document.getElementById('addModal').classList.contains('hidden');
+          if (isAddModalOpen) {
+            const activeEl = document.activeElement;
+            const isQrBoxFocused = activeEl && activeEl.id && activeEl.id.startsWith('qrBox_');
+            if (isQrBoxFocused) {
+              processQrImageSharp(file, (sharpPngUrl) => {
+                tempQrStore[activeQrTarget] = sharpPngUrl;
+                document.getElementById(`qr_${activeQrTarget}_preview`).src = sharpPngUrl;
+                document.getElementById(`qr_${activeQrTarget}_preview`).classList.remove('hidden');
+                document.getElementById(`qr_${activeQrTarget}_del`).classList.remove('hidden');
+              });
+            } else if (activeImgTarget === 'friend') {
+              compressImageFile(file, 700, 700, 0.85, (compressedUrl) => {
+                tempFriendCard = compressedUrl;
+                document.getElementById('friendCardPreview').src = tempFriendCard;
+                document.getElementById('friendCardPreview').classList.remove('hidden');
+                document.getElementById('friendCardPrompt').classList.add('hidden');
+                document.getElementById('removeFriendCardBtn').classList.remove('hidden');
+              });
             } else {
-              compressImageFile(file, 400, 400, 0.8, (compressedUrl) => {
-                const img = new Image();
-                img.onload = () => {
-                  searchImgColorVec = extractAverageRGB(img);
-                  searchImgLayoutVec = extract3x3Layout(img);
-                  document.getElementById('previewSearchImg').src = compressedUrl;
-                  document.getElementById('previewSearchImg').classList.remove('hidden');
-                  document.getElementById('dropPrompt').classList.add('hidden');
-                  document.getElementById('clearSearchImgBtn').classList.remove('hidden');
-                  document.getElementById('matchStatus').classList.remove('hidden');
-                  applyFilters();
-                };
-                img.src = compressedUrl;
+              compressImageFile(file, 800, 800, 0.85, (compressedUrl) => {
+                tempMainImg = compressedUrl;
+                document.getElementById('codyImgPreview').src = tempMainImg;
+                document.getElementById('codyImgPreview').classList.remove('hidden');
+                document.getElementById('mainImgPrompt').classList.add('hidden');
+                document.getElementById('removeMainImgBtn').classList.remove('hidden');
               });
             }
+          } else {
+            compressImageFile(file, 400, 400, 0.8, (compressedUrl) => {
+              const img = new Image();
+              img.onload = () => {
+                searchImgColorVec = extractAverageRGB(img);
+                searchImgLayoutVec = extract3x3Layout(img);
+                searchImgEdgeVec = extractEdgeVector(img);
+                document.getElementById('previewSearchImg').src = compressedUrl;
+                document.getElementById('previewSearchImg').classList.remove('hidden');
+                document.getElementById('dropPrompt').classList.add('hidden');
+                document.getElementById('clearSearchImgBtn').classList.remove('hidden');
+                document.getElementById('matchStatus').classList.remove('hidden');
+                applyFilters();
+              };
+              img.src = compressedUrl;
+            });
           }
         }
       }
@@ -756,7 +728,6 @@
       lucide.createIcons();
       initLockScreen();
       document.getElementById('lockForm').addEventListener('submit', handleAuth);
-      // 비밀번호 화면이 떠 있는 동안 백그라운드에서 미리 데이터 수신 시작
       setupRealtimeSync();
     });
 
@@ -773,7 +744,6 @@
       e.preventDefault();
       const input = document.getElementById('passInput').value;
       const savedPass = localStorage.getItem('aipri_pass');
-
       if (!savedPass) {
         localStorage.setItem('aipri_pass', input);
         unlockApp();
@@ -814,14 +784,12 @@
     function setupRealtimeSync() {
       if (syncStarted) return;
       syncStarted = true;
-
       codiesCollection.onSnapshot((snapshot) => {
         const list = [];
-        snapshot.forEach((doc) => {
-          list.push({ id: doc.id, ...doc.data() });
-        });
+        snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
         codyList = list;
         isInitialSyncDone = true;
+        refreshDesignGroupSuggestions();
 
         const statusEl = document.getElementById('syncStatusText');
         if (statusEl) {
@@ -829,18 +797,20 @@
             ? '로컬 캐시 즉시 로드 완료 · 최신 데이터 확인 중 ⚡'
             : '실시간 클라우드 동기화 완료 ✨';
         }
-
         if (!document.getElementById('appContainer').classList.contains('hidden')) {
           updateStats();
           applyFilters();
         }
       }, (error) => {
         console.error("Firestore sync error:", error);
-        const statusEl = document.getElementById('syncStatusText');
-        if (statusEl) {
-          statusEl.innerText = '데이터 연결 오류 - 새로고침해 주세요';
-        }
       });
+    }
+
+    function refreshDesignGroupSuggestions() {
+      const datalist = document.getElementById('designGroupSuggestions');
+      if (!datalist) return;
+      const groups = [...new Set(codyList.map(c => (c.designGroup || '').trim()).filter(Boolean))];
+      datalist.innerHTML = groups.map(g => `<option value="${g.replace(/"/g, '"')}"></option>`).join('');
     }
 
     function changePassword() {
@@ -855,7 +825,6 @@
       const total = codyList.length;
       const owned = codyList.filter(c => c.isOwned).length;
       const rate = total > 0 ? Math.round((owned / total) * 100) : 0;
-
       document.getElementById('totalCount').innerText = total;
       document.getElementById('ownedCount').innerText = owned;
       document.getElementById('collectionRate').innerText = rate;
@@ -863,16 +832,14 @@
     }
 
     function renderFilters() {
-      const colorContainer = document.getElementById('colorSwatches');
-      colorContainer.innerHTML = COLORS.map(c => `
+      document.getElementById('colorSwatches').innerHTML = COLORS.map(c => `
         <button onclick="setColorFilter('${c.id}')"
           class="px-2.5 py-1 rounded-xl text-xs font-bold transition border ${currentColor === c.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-80'} ${c.bg} ${c.text}">
           ${c.name}
         </button>
       `).join('');
 
-      const mainCatContainer = document.getElementById('mainCategoryTabs');
-      mainCatContainer.innerHTML = Object.keys(CATEGORIES).map(catKey => `
+      document.getElementById('mainCategoryTabs').innerHTML = Object.keys(CATEGORIES).map(catKey => `
         <button onclick="setMainCategory('${catKey}')"
           class="px-3.5 py-1.5 rounded-2xl text-xs font-bold transition ${currentMainCat === catKey ? 'bg-pink-500 text-white shadow-md' : 'bg-white text-slate-600 hover:bg-pink-50'}">
           ${CATEGORIES[catKey]}
@@ -903,12 +870,9 @@
     }
 
     function toggleSubCatFilter(sub) {
-      const index = activeSubCats.indexOf(sub);
-      if (index > -1) {
-        activeSubCats.splice(index, 1);
-      } else {
-        activeSubCats.push(sub);
-      }
+      const idx = activeSubCats.indexOf(sub);
+      if (idx > -1) activeSubCats.splice(idx, 1);
+      else activeSubCats.push(sub);
       renderSubCategoryCheckboxes();
       applyFilters();
     }
@@ -918,11 +882,9 @@
       ['ALL', 'FAV', 'WANT', 'OWNED', 'UNOWNED'].forEach(m => {
         const btn = document.getElementById(`vTab_${m}`);
         if (btn) {
-          if (m === mode) {
-            btn.className = "px-3 py-1.5 rounded-2xl text-xs font-bold bg-pink-500 text-white shadow-sm";
-          } else {
-            btn.className = "px-3 py-1.5 rounded-2xl text-xs font-bold bg-white text-slate-600 hover:bg-pink-50";
-          }
+          btn.className = m === mode
+            ? "px-3 py-1.5 rounded-2xl text-xs font-bold bg-pink-500 text-white shadow-sm"
+            : "px-3 py-1.5 rounded-2xl text-xs font-bold bg-white text-slate-600 hover:bg-pink-50";
         }
       });
       applyFilters();
@@ -930,7 +892,7 @@
 
     function setMainCategory(catKey) {
       currentMainCat = catKey;
-      activeSubCats = []; 
+      activeSubCats = [];
       renderFilters();
       applyFilters();
     }
@@ -951,14 +913,11 @@
     function getSubCatOrderWeight(subCatStr) {
       if (!subCatStr) return 999;
       if (subCatStr.includes('스페셜')) return 500;
-      
       const matchNum = subCatStr.match(/(\d+)/);
       const num = matchNum ? parseInt(matchNum[1], 10) : 99;
-
       if (subCatStr.includes('링')) return 100 + num;
       if (subCatStr.includes('장')) return 200 + num;
       if (subCatStr.includes('스튜디오')) return 300 + num;
-      
       return num;
     }
 
@@ -974,60 +933,39 @@
         if (currentViewMode === 'WANT' && !item.isWant) return false;
         if (currentViewMode === 'OWNED' && !item.isOwned) return false;
         if (currentViewMode === 'UNOWNED' && item.isOwned) return false;
-
         if (currentMainCat !== 'ALL' && item.mainCat !== currentMainCat) return false;
-        
+
         if (activeSubCats.length > 0) {
           const itemSubs = item.subCats || (item.subCat ? [item.subCat] : []);
-          const hasMatch = itemSubs.some(s => activeSubCats.includes(s));
-          if (!hasMatch) return false;
+          if (!itemSubs.some(s => activeSubCats.includes(s))) return false;
         }
-
         if (currentColor !== 'ALL' && item.color !== currentColor) return false;
 
         if (query) {
-          const nameKr = (item.nameKr || '').toLowerCase();
-          const nameJp = (item.nameJp || '').toLowerCase();
-          const design = (item.designGroup || '').toLowerCase();
-          const memo = (item.memo || '').toLowerCase();
-          if (!nameKr.includes(query) && !nameJp.includes(query) && !design.includes(query) && !memo.includes(query)) return false;
+          const hay = `${item.nameKr || ''} ${item.nameJp || ''} ${item.designGroup || ''} ${item.memo || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
         }
         return true;
       });
 
       filtered.sort((a, b) => {
-        if (sortType === 'name') {
-          const nameA = a.nameKr || '';
-          const nameB = b.nameKr || '';
-          return nameA.localeCompare(nameB, 'ko');
-        } 
-        else if (sortType === 'category') {
-          const pA = getCategoryPriority(a.mainCat);
-          const pB = getCategoryPriority(b.mainCat);
+        if (sortType === 'name') return (a.nameKr || '').localeCompare(b.nameKr || '', 'ko');
+        if (sortType === 'category') {
+          const pA = getCategoryPriority(a.mainCat), pB = getCategoryPriority(b.mainCat);
           if (pA !== pB) return pA - pB;
-          
-          const subStrA = (a.subCats || []).join(', ') || '';
-          const subStrB = (b.subCats || []).join(', ') || '';
-          const weightA = getSubCatOrderWeight(subStrA);
-          const weightB = getSubCatOrderWeight(subStrB);
-          if (weightA !== weightB) return weightA - weightB;
-
+          const wA = getSubCatOrderWeight((a.subCats || []).join(', '));
+          const wB = getSubCatOrderWeight((b.subCats || []).join(', '));
+          if (wA !== wB) return wA - wB;
           return (a.nameKr || '').localeCompare(b.nameKr || '', 'ko');
-        } 
-        else {
-          const timeA = a.updatedAt && a.updatedAt.toMillis ? a.updatedAt.toMillis() : 0;
-          const timeB = b.updatedAt && b.updatedAt.toMillis ? b.updatedAt.toMillis() : 0;
-          if (timeA !== timeB) return timeB - timeA;
-          return b.id.localeCompare(a.id);
         }
+        const timeA = a.updatedAt && a.updatedAt.toMillis ? a.updatedAt.toMillis() : 0;
+        const timeB = b.updatedAt && b.updatedAt.toMillis ? b.updatedAt.toMillis() : 0;
+        if (timeA !== timeB) return timeB - timeA;
+        return b.id.localeCompare(a.id);
       });
 
       if (searchImgColorVec && searchImgLayoutVec) {
-        filtered.sort((a, b) => {
-          const scoreA = calcSimilarity(searchImgColorVec, searchImgLayoutVec, a);
-          const scoreB = calcSimilarity(searchImgColorVec, searchImgLayoutVec, b);
-          return scoreA - scoreB;
-        });
+        filtered.sort((a, b) => calcSimilarity(searchImgColorVec, searchImgLayoutVec, searchImgEdgeVec, a) - calcSimilarity(searchImgColorVec, searchImgLayoutVec, searchImgEdgeVec, b));
       }
 
       currentFilteredList = filtered;
@@ -1039,46 +977,41 @@
       renderCodyGrid(currentFilteredList);
     }
 
-    function calcSimilarity(targetColor, targetLayout, item) {
+    function calcSimilarity(targetColor, targetLayout, targetEdge, item) {
       if (!item.colorVec) return 9999;
       const cDist = Math.sqrt(
         Math.pow(targetColor[0] - item.colorVec[0], 2) +
         Math.pow(targetColor[1] - item.colorVec[1], 2) +
         Math.pow(targetColor[2] - item.colorVec[2], 2)
       );
-
       let lDist = 0;
       if (targetLayout && item.layoutVec) {
-        for (let i = 0; i < 9; i++) {
-          lDist += Math.abs(targetLayout[i] - item.layoutVec[i]);
-        }
+        for (let i = 0; i < 9; i++) lDist += Math.abs(targetLayout[i] - item.layoutVec[i]);
       }
-
-      return cDist + (lDist * 0.5);
+      let eDist = 0;
+      if (targetEdge && item.edgeVec && item.edgeVec.length === targetEdge.length) {
+        for (let i = 0; i < targetEdge.length; i++) eDist += Math.abs(targetEdge[i] - item.edgeVec[i]);
+        eDist = eDist / targetEdge.length;
+      }
+      return cDist * 0.4 + lDist * 0.3 + eDist * 2.0;
     }
 
     async function toggleFav(id, event) {
       event.stopPropagation();
       const item = codyList.find(c => c.id === id);
-      if (item) {
-        await codiesCollection.doc(id).update({ isFav: !item.isFav });
-      }
+      if (item) await codiesCollection.doc(id).update({ isFav: !item.isFav });
     }
 
     async function toggleWant(id, event) {
       event.stopPropagation();
       const item = codyList.find(c => c.id === id);
-      if (item) {
-        await codiesCollection.doc(id).update({ isWant: !item.isWant });
-      }
+      if (item) await codiesCollection.doc(id).update({ isWant: !item.isWant });
     }
 
     async function toggleOwned(id, event) {
       event.stopPropagation();
       const item = codyList.find(c => c.id === id);
-      if (item) {
-        await codiesCollection.doc(id).update({ isOwned: !item.isOwned });
-      }
+      if (item) await codiesCollection.doc(id).update({ isOwned: !item.isOwned });
     }
 
     function renderCodyGrid(items) {
@@ -1107,28 +1040,14 @@
         const colorObj = COLORS.find(c => c.id === item.color) || COLORS[1];
         const hasQrCount = Object.values(item.qrs || {}).filter(Boolean).length;
         const subCatStr = (item.subCats || (item.subCat ? [item.subCat] : [])).join(', ');
-
         return `
           <div onclick="openDetailModal('${item.id}')"
             class="glass-card rounded-2xl overflow-hidden hover:shadow-xl transition transform hover:-translate-y-1 cursor-pointer flex flex-col justify-between border ${item.isOwned ? 'border-pink-300 ring-2 ring-pink-200' : 'border-slate-200 opacity-90'}">
-            
             <div class="relative">
               <div class="h-44 bg-slate-50 relative flex items-center justify-center p-2 overflow-hidden">
-                ${item.mainImg 
-                  ? `<img src="${item.mainImg}" loading="lazy" decoding="async" class="w-full h-full object-contain">`
-                  : `<i data-lucide="sparkles" class="w-10 h-10 text-pink-200"></i>`
-                }
-                
-                <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${colorObj.bg} ${colorObj.text} shadow-sm">
-                  ${colorObj.name}
-                </span>
-
-                ${hasQrCount > 0 ? `
-                  <span class="absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-600 text-white flex items-center gap-1 shadow-sm">
-                    <i data-lucide="qr-code" class="w-3 h-3"></i> ${hasQrCount}
-                  </span>
-                ` : ''}
-
+                ${item.mainImg ? `<img src="${item.mainImg}" loading="lazy" decoding="async" class="w-full h-full object-contain">` : `<i data-lucide="sparkles" class="w-10 h-10 text-pink-200"></i>`}
+                <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${colorObj.bg} ${colorObj.text} shadow-sm">${colorObj.name}</span>
+                ${hasQrCount > 0 ? `<span class="absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-600 text-white flex items-center gap-1 shadow-sm"><i data-lucide="qr-code" class="w-3 h-3"></i> ${hasQrCount}</span>` : ''}
                 <div class="absolute bottom-2 right-2 flex gap-1">
                   <button onclick="toggleWant('${item.id}', event)" class="p-1.5 bg-white/80 backdrop-blur rounded-full shadow hover:scale-110 transition" title="원하다">
                     <i data-lucide="star" class="w-4 h-4 ${item.isWant ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}"></i>
@@ -1138,47 +1057,35 @@
                   </button>
                 </div>
               </div>
-
               <div class="px-3 py-1 bg-slate-50 border-t border-b border-slate-100 flex items-center justify-between">
                 <button onclick="toggleOwned('${item.id}', event)" class="flex items-center gap-1.5 text-xs font-bold ${item.isOwned ? 'text-pink-600' : 'text-slate-400'} hover:opacity-80">
                   <i data-lucide="${item.isOwned ? 'check-circle-2' : 'circle'}" class="w-4 h-4 ${item.isOwned ? 'text-pink-500' : 'text-slate-300'}"></i>
                   <span>${item.isOwned ? '보유 중' : '미획득'}</span>
                 </button>
               </div>
-
               <div class="p-3">
-                <div class="text-[10px] font-bold text-purple-600 truncate">
-                  ${CATEGORIES[item.mainCat] || ''} • ${subCatStr}
-                </div>
+                <div class="text-[10px] font-bold text-purple-600 truncate">${CATEGORIES[item.mainCat] || ''} • ${subCatStr}</div>
                 <h4 class="text-xs font-black text-slate-800 truncate">${item.nameKr}</h4>
                 <p class="text-[10px] text-slate-400 truncate jp-font">${item.nameJp}</p>
                 ${item.memo ? `<p class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded mt-1 truncate">📝 ${item.memo}</p>` : ''}
               </div>
             </div>
-
-            ${item.designGroup ? `
-              <div class="px-3 pb-3">
-                <span class="inline-block text-[9px] bg-pink-50 text-pink-600 px-2 py-0.5 rounded-md font-semibold truncate w-full">
-                  라인: ${item.designGroup}
-                </span>
-              </div>
-            ` : ''}
+            ${item.designGroup ? `<div class="px-3 pb-3"><span class="inline-block text-[9px] bg-pink-50 text-pink-600 px-2 py-0.5 rounded-md font-semibold truncate w-full">라인: ${item.designGroup}</span></div>` : ''}
           </div>
         `;
       }).join('');
-
       lucide.createIcons({ root: grid });
     }
 
     function handleSearchImage(e) {
       const file = e.target.files[0];
       if (!file) return;
-
       compressImageFile(file, 400, 400, 0.8, (compressedUrl) => {
         const img = new Image();
         img.onload = () => {
           searchImgColorVec = extractAverageRGB(img);
           searchImgLayoutVec = extract3x3Layout(img);
+          searchImgEdgeVec = extractEdgeVector(img);
           document.getElementById('previewSearchImg').src = compressedUrl;
           document.getElementById('previewSearchImg').classList.remove('hidden');
           document.getElementById('dropPrompt').classList.add('hidden');
@@ -1191,8 +1098,7 @@
     }
 
     function clearSearchImage() {
-      searchImgColorVec = null;
-      searchImgLayoutVec = null;
+      searchImgColorVec = null; searchImgLayoutVec = null; searchImgEdgeVec = null;
       document.getElementById('searchImgInput').value = '';
       document.getElementById('previewSearchImg').classList.add('hidden');
       document.getElementById('dropPrompt').classList.remove('hidden');
@@ -1207,12 +1113,8 @@
       canvas.width = 40; canvas.height = 40;
       ctx.drawImage(img, 0, 0, 40, 40);
       const data = ctx.getImageData(0, 0, 40, 40).data;
-
       let r = 0, g = 0, b = 0, count = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        r += data[i]; g += data[i+1]; b += data[i+2];
-        count++;
-      }
+      for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i+1]; b += data[i+2]; count++; }
       return [Math.round(r/count), Math.round(g/count), Math.round(b/count)];
     }
 
@@ -1222,13 +1124,122 @@
       canvas.width = 3; canvas.height = 3;
       ctx.drawImage(img, 0, 0, 3, 3);
       const data = ctx.getImageData(0, 0, 3, 3).data;
-
-      let layout = [];
-      for (let i = 0; i < data.length; i += 4) {
-        const brightness = Math.round((data[i] + data[i+1] + data[i+2]) / 3);
-        layout.push(brightness);
-      }
+      const layout = [];
+      for (let i = 0; i < data.length; i += 4) layout.push(Math.round((data[i] + data[i+1] + data[i+2]) / 3));
       return layout;
+    }
+
+    // 윤곽선(실루엣) 벡터 추출: 색상 변화가 커도 디자인 구조 비교에 유리
+    function extractEdgeVector(img) {
+      const size = 16;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = size; canvas.height = size;
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      const gray = new Float32Array(size * size);
+      for (let i = 0; i < size * size; i++) {
+        gray[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+      }
+      const edges = [];
+      for (let y = 0; y < size - 1; y++) {
+        for (let x = 0; x < size - 1; x++) {
+          const idx = y * size + x;
+          const gx = Math.abs(gray[idx + 1] - gray[idx]);
+          const gy = Math.abs(gray[idx + size] - gray[idx]);
+          edges.push(Math.min(255, Math.round((gx + gy) * 0.5)));
+        }
+      }
+      return edges;
+    }
+
+    // 이로치 탐지용 이름 정규화 (색상어·수식어·공백 제거)
+    function normalizeCodyName(str, isJp = false) {
+      if (!str) return '';
+      let s = str.toLowerCase().trim();
+      if (isJp) {
+        s = s.replace(/(ピンク|オレンジ|ブルー|イエロー|パープル|グリーン|ホワイト|ブラック|レッド|ミント|ラベンダー|スカイ|ベリー|ピーチ|チェリー|チョコ|ゴールド|シルバー|パステル|ネオン|ライト|ダーク|ミルキー|スペシャル|コーデ|スタイル|ドレス|ー|・|\s)/g, '');
+      } else {
+        s = s.replace(/(주황색|주황|오렌지|핑크|분홍|블루|파랑|옐로우|노랑|퍼플|보라|그린|초록|화이트|흰색|블랙|레드|빨강|민트|라벤더|스카이|베리|피치|체리|초코|골드|실버|크림|파스텔|네온|라이트|다크|밀키|스페셜|코디|스타일|드레스|리본|세트|\s|[^\p{L}\p{N}])/gu, '');
+      }
+      return s;
+    }
+
+    function computeEdgeSimilarity(edgeA, edgeB) {
+      if (!Array.isArray(edgeA) || !Array.isArray(edgeB) || edgeA.length !== edgeB.length || edgeA.length === 0) return 999;
+      let diff = 0;
+      for (let i = 0; i < edgeA.length; i++) diff += Math.abs(edgeA[i] - edgeB[i]);
+      return diff / edgeA.length;
+    }
+
+    function findAutomaticRecolors(targetItem) {
+      const targetGroup = (targetItem.designGroup || '').trim();
+      const targetKrNorm = normalizeCodyName(targetItem.nameKr, false);
+      const targetJpNorm = normalizeCodyName(targetItem.nameJp, true);
+
+      const candidates = [];
+      for (const c of codyList) {
+        if (c.id === targetItem.id) continue;
+
+        let score = 0;
+        const cGroup = (c.designGroup || '').trim();
+
+        // 1. 사용자가 지정한 라인그룹이 정확히 일치하면 최우선
+        if (targetGroup && cGroup && targetGroup === cGroup) {
+          candidates.push({ item: c, score: 1000, reason: '라인그룹' });
+          continue;
+        }
+
+        // 2. 정규화된 이름 비교 (한글 / 일본어)
+        const cKrNorm = normalizeCodyName(c.nameKr, false);
+        const cJpNorm = normalizeCodyName(c.nameJp, true);
+
+        if (targetJpNorm && cJpNorm && targetJpNorm.length >= 3 && (targetJpNorm === cJpNorm || targetJpNorm.includes(cJpNorm) || cJpNorm.includes(targetJpNorm))) {
+          score += 500;
+        }
+        if (targetKrNorm && cKrNorm && targetKrNorm.length >= 2 && (targetKrNorm === cKrNorm || targetKrNorm.includes(cKrNorm) || cKrNorm.includes(targetKrNorm))) {
+          score += 400;
+        }
+
+        // 3. 윤곽선(엣지) 유사도 보조
+        if (targetItem.edgeVec && c.edgeVec) {
+          const edgeDiff = computeEdgeSimilarity(targetItem.edgeVec, c.edgeVec);
+          if (edgeDiff < 24) score += 220;
+          else if (edgeDiff < 34) score += 110;
+        } else if (targetItem.layoutVec && c.layoutVec) {
+          let layoutDiff = 0;
+          for (let i = 0; i < 9; i++) layoutDiff += Math.abs(targetItem.layoutVec[i] - c.layoutVec[i]);
+          if (layoutDiff < 95) score += 120;
+        }
+
+        if (score >= 220) {
+          candidates.push({ item: c, score, reason: score >= 400 ? '이름·디자인' : '실루엣' });
+        }
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates.map(x => x.item);
+    }
+
+    async function linkIntoDesignGroup(targetId, suggestedGroupName) {
+      const target = codyList.find(c => c.id === targetId);
+      if (!target) return;
+      const defaultName = suggestedGroupName || (target.designGroup || '').trim() || normalizeCodyName(target.nameKr, false) || target.nameKr;
+      const groupName = prompt('이 코디와 이로치 후보들을 묶을 디자인 라인그룹 이름을 입력하세요:', defaultName);
+      if (!groupName || !groupName.trim()) return;
+      const cleanGroup = groupName.trim();
+
+      const related = findAutomaticRecolors(target);
+      const batch = db.batch();
+      batch.update(codiesCollection.doc(target.id), { designGroup: cleanGroup });
+      related.forEach(r => {
+        if (!(r.designGroup || '').trim()) {
+          batch.update(codiesCollection.doc(r.id), { designGroup: cleanGroup });
+        }
+      });
+      await batch.commit();
+      alert(`"${cleanGroup}" 라인그룹으로 묶었습니다.`);
+      openDetailModal(target.id);
     }
 
     function runQuickTranslate() {
@@ -1239,28 +1250,19 @@
 
     function autoTranslateName() {
       const jp = document.getElementById('nameJp').value;
-      if (jp) {
-        document.getElementById('nameKr').value = translateJpToKr(jp);
-      }
+      if (jp) document.getElementById('nameKr').value = translateJpToKr(jp);
     }
 
     function openAddModal(editId = null) {
       tempQrStore = { all: null, acc: null, top: null, bottom: null, shoes: null };
-      tempMainImg = null;
-      tempFriendCard = null;
-      activeQrTarget = 'all';
-      activeImgTarget = 'main';
+      tempMainImg = null; tempFriendCard = null;
+      activeQrTarget = 'all'; activeImgTarget = 'main';
+      refreshDesignGroupSuggestions();
 
       const mainSelect = document.getElementById('mainCatSelect');
-      mainSelect.innerHTML = Object.keys(CATEGORIES)
-        .filter(k => k !== 'ALL')
-        .map(k => `<option value="${k}">${CATEGORIES[k]}</option>`).join('');
-
+      mainSelect.innerHTML = Object.keys(CATEGORIES).filter(k => k !== 'ALL').map(k => `<option value="${k}">${CATEGORIES[k]}</option>`).join('');
       const colorSelect = document.getElementById('colorSelect');
-      colorSelect.innerHTML = COLORS
-        .filter(c => c.id !== 'ALL')
-        .map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
+      colorSelect.innerHTML = COLORS.filter(c => c.id !== 'ALL').map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       renderModalSubCatCheckboxes([]);
 
       if (editId) {
@@ -1271,57 +1273,37 @@
           document.getElementById('nameJp').value = item.nameJp || '';
           document.getElementById('nameKr').value = item.nameKr || '';
           document.getElementById('mainCatSelect').value = item.mainCat;
-          
           renderModalSubCatCheckboxes(item.subCats || (item.subCat ? [item.subCat] : []));
-
           document.getElementById('colorSelect').value = item.color;
           document.getElementById('designGroup').value = item.designGroup || '';
           document.getElementById('codyMemo').value = item.memo || '';
           document.getElementById('isOwnedCheck').checked = !!item.isOwned;
 
           tempMainImg = item.mainImg || null;
-          if (tempMainImg) {
-            document.getElementById('codyImgPreview').src = tempMainImg;
-            document.getElementById('codyImgPreview').classList.remove('hidden');
-            document.getElementById('mainImgPrompt').classList.add('hidden');
-            document.getElementById('removeMainImgBtn').classList.remove('hidden');
-          } else {
-            document.getElementById('codyImgPreview').classList.add('hidden');
-            document.getElementById('mainImgPrompt').classList.remove('hidden');
-            document.getElementById('removeMainImgBtn').classList.add('hidden');
-          }
+          document.getElementById('codyImgPreview').classList.toggle('hidden', !tempMainImg);
+          if (tempMainImg) document.getElementById('codyImgPreview').src = tempMainImg;
+          document.getElementById('mainImgPrompt').classList.toggle('hidden', !!tempMainImg);
+          document.getElementById('removeMainImgBtn').classList.toggle('hidden', !tempMainImg);
 
           tempFriendCard = item.friendCard || null;
-          if (tempFriendCard) {
-            document.getElementById('friendCardPreview').src = tempFriendCard;
-            document.getElementById('friendCardPreview').classList.remove('hidden');
-            document.getElementById('friendCardPrompt').classList.add('hidden');
-            document.getElementById('removeFriendCardBtn').classList.remove('hidden');
-          } else {
-            document.getElementById('friendCardPreview').classList.add('hidden');
-            document.getElementById('friendCardPrompt').classList.remove('hidden');
-            document.getElementById('removeFriendCardBtn').classList.add('hidden');
-          }
+          document.getElementById('friendCardPreview').classList.toggle('hidden', !tempFriendCard);
+          if (tempFriendCard) document.getElementById('friendCardPreview').src = tempFriendCard;
+          document.getElementById('friendCardPrompt').classList.toggle('hidden', !!tempFriendCard);
+          document.getElementById('removeFriendCardBtn').classList.toggle('hidden', !tempFriendCard);
 
           tempQrStore = { ...(item.qrs || {}) };
           ['all', 'acc', 'top', 'bottom', 'shoes'].forEach(key => {
             const prev = document.getElementById(`qr_${key}_preview`);
             const delBtn = document.getElementById(`qr_${key}_del`);
-            if (tempQrStore[key]) {
-              prev.src = tempQrStore[key];
-              prev.classList.remove('hidden');
-              delBtn.classList.remove('hidden');
-            } else {
-              prev.classList.add('hidden');
-              delBtn.classList.add('hidden');
-            }
+            prev.classList.toggle('hidden', !tempQrStore[key]);
+            if (tempQrStore[key]) prev.src = tempQrStore[key];
+            delBtn.classList.toggle('hidden', !tempQrStore[key]);
           });
         }
       } else {
         document.getElementById('modalTitle').innerText = '새 코디 등록';
         document.getElementById('codyForm').reset();
         document.getElementById('editId').value = '';
-        document.getElementById('isOwnedCheck').checked = false;
         document.getElementById('codyImgPreview').classList.add('hidden');
         document.getElementById('mainImgPrompt').classList.remove('hidden');
         document.getElementById('removeMainImgBtn').classList.add('hidden');
@@ -1333,39 +1315,29 @@
           document.getElementById(`qr_${key}_del`).classList.add('hidden');
         });
       }
-
       document.getElementById('addModal').classList.remove('hidden');
     }
 
-    function closeAddModal() {
-      document.getElementById('addModal').classList.add('hidden');
-    }
+    function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
 
     function renderModalSubCatCheckboxes(selectedList = []) {
       const mainVal = document.getElementById('mainCatSelect').value;
-      const container = document.getElementById('modalSubCatContainer');
       const subs = SUB_CATEGORIES[mainVal] || [];
-
-      container.innerHTML = subs.map(sub => {
-        const isChecked = selectedList.includes(sub);
-        return `
-          <label class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1.5 hover:bg-pink-50">
-            <input type="checkbox" name="modalSubCat" value="${sub}" ${isChecked ? 'checked' : ''} class="w-3.5 h-3.5 text-pink-500 rounded">
-            ${sub}
-          </label>
-        `;
-      }).join('');
+      document.getElementById('modalSubCatContainer').innerHTML = subs.map(sub => `
+        <label class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1.5 hover:bg-pink-50">
+          <input type="checkbox" name="modalSubCat" value="${sub}" ${selectedList.includes(sub) ? 'checked' : ''} class="w-3.5 h-3.5 text-pink-500 rounded">
+          ${sub}
+        </label>
+      `).join('');
     }
 
     function previewUploadImg(e) {
       const file = e.target.files[0];
       if (!file) return;
-
       compressImageFile(file, 800, 800, 0.85, (compressedUrl) => {
         tempMainImg = compressedUrl;
-        const prev = document.getElementById('codyImgPreview');
-        prev.src = tempMainImg;
-        prev.classList.remove('hidden');
+        document.getElementById('codyImgPreview').src = tempMainImg;
+        document.getElementById('codyImgPreview').classList.remove('hidden');
         document.getElementById('mainImgPrompt').classList.add('hidden');
         document.getElementById('removeMainImgBtn').classList.remove('hidden');
       });
@@ -1382,12 +1354,10 @@
     function previewFriendCard(e) {
       const file = e.target.files[0];
       if (!file) return;
-
       compressImageFile(file, 700, 700, 0.85, (compressedUrl) => {
         tempFriendCard = compressedUrl;
-        const prev = document.getElementById('friendCardPreview');
-        prev.src = tempFriendCard;
-        prev.classList.remove('hidden');
+        document.getElementById('friendCardPreview').src = tempFriendCard;
+        document.getElementById('friendCardPreview').classList.remove('hidden');
         document.getElementById('friendCardPrompt').classList.add('hidden');
         document.getElementById('removeFriendCardBtn').classList.remove('hidden');
       });
@@ -1404,14 +1374,11 @@
     function handleQrUpload(e, key) {
       const file = e.target.files[0];
       if (!file) return;
-
       processQrImageSharp(file, (sharpPngUrl) => {
         tempQrStore[key] = sharpPngUrl;
-        const prev = document.getElementById(`qr_${key}_preview`);
-        const delBtn = document.getElementById(`qr_${key}_del`);
-        prev.src = tempQrStore[key];
-        prev.classList.remove('hidden');
-        delBtn.classList.remove('hidden');
+        document.getElementById(`qr_${key}_preview`).src = sharpPngUrl;
+        document.getElementById(`qr_${key}_preview`).classList.remove('hidden');
+        document.getElementById(`qr_${key}_del`).classList.remove('hidden');
       });
     }
 
@@ -1424,22 +1391,19 @@
 
     async function saveCody(e) {
       e.preventDefault();
-
       const editId = document.getElementById('editId').value;
       const nameJp = document.getElementById('nameJp').value.trim();
       const nameKr = document.getElementById('nameKr').value.trim();
       const mainCat = document.getElementById('mainCatSelect').value;
-      
-      const checkedSubs = Array.from(document.querySelectorAll('input[name="modalSubCat"]:checked'))
-        .map(el => el.value);
-
+      const checkedSubs = Array.from(document.querySelectorAll('input[name="modalSubCat"]:checked')).map(el => el.value);
       const color = document.getElementById('colorSelect').value;
-      const designGroup = document.getElementById('designGroup').value;
+      const designGroup = document.getElementById('designGroup').value.trim();
       const memo = document.getElementById('codyMemo').value.trim();
       const isOwned = document.getElementById('isOwnedCheck').checked;
 
       let colorVec = [200, 200, 200];
       let layoutVec = [128,128,128, 128,128,128, 128,128,128];
+      let edgeVec = [];
 
       if (tempMainImg) {
         await new Promise((resolve) => {
@@ -1447,6 +1411,7 @@
           img.onload = () => {
             colorVec = extractAverageRGB(img);
             layoutVec = extract3x3Layout(img);
+            edgeVec = extractEdgeVector(img);
             resolve();
           };
           img.onerror = () => resolve();
@@ -1454,17 +1419,18 @@
         });
       }
 
+      const existing = editId ? codyList.find(c => c.id === editId) : null;
       const docId = editId || ('cody_' + Date.now());
       const codyData = {
         nameJp, nameKr, mainCat,
         subCats: checkedSubs,
         color, designGroup, memo, isOwned,
-        isFav: editId ? (codyList.find(c => c.id === editId)?.isFav || false) : false,
-        isWant: editId ? (codyList.find(c => c.id === editId)?.isWant || false) : false,
+        isFav: existing ? !!existing.isFav : false,
+        isWant: existing ? !!existing.isWant : false,
         mainImg: tempMainImg || '',
         friendCard: tempFriendCard || '',
         qrs: { ...tempQrStore },
-        colorVec, layoutVec,
+        colorVec, layoutVec, edgeVec,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -1473,37 +1439,8 @@
         closeAddModal();
         alert('클라우드에 성공적으로 저장되었습니다!');
       } catch (err) {
-        alert('저장 중 오류가 발생했습니다. QR 이미지 크기가 너무 큰 경우 조금 줄여서 다시 시도해 주세요.\n' + err.message);
+        alert('저장 중 오류가 발생했습니다.\n' + err.message);
       }
-    }
-
-    function findAutomaticRecolors(targetItem) {
-      if (targetItem.designGroup) {
-        const matches = codyList.filter(c => c.designGroup === targetItem.designGroup && c.id !== targetItem.id);
-        if (matches.length > 0) return matches;
-      }
-
-      return codyList.filter(c => {
-        if (c.id === targetItem.id) return false;
-
-        const stripColors = (str) => (str || '').replace(/(주황색|오렌지|핑크|블루|옐로우|퍼플|그린|화이트|블랙|레드|オレンジ|ピンク|ブルー|イエロー|パープル|グリーン|ホワイト|ブラック|レッド)/g, '').trim();
-        const cleanA = stripColors(targetItem.nameKr);
-        const cleanB = stripColors(c.nameKr);
-
-        if (cleanA && cleanB && (cleanA === cleanB || cleanA.includes(cleanB) || cleanB.includes(cleanA))) {
-          return true;
-        }
-
-        if (targetItem.layoutVec && c.layoutVec) {
-          let layoutDiff = 0;
-          for (let i = 0; i < 9; i++) {
-            layoutDiff += Math.abs(targetItem.layoutVec[i] - c.layoutVec[i]);
-          }
-          if (layoutDiff < 120) return true;
-        }
-
-        return false;
-      });
     }
 
     function openDetailModal(id) {
@@ -1513,21 +1450,21 @@
       const colorObj = COLORS.find(c => c.id === item.color) || COLORS[1];
       const recolorItems = findAutomaticRecolors(item);
       const subCatStr = (item.subCats || (item.subCat ? [item.subCat] : [])).join(', ');
+      const groupBadge = item.designGroup ? `<span class="text-[10px] font-bold bg-pink-100 text-pink-700 px-2.5 py-0.5 rounded-full">라인그룹: ${item.designGroup}</span>` : '';
 
       const content = document.getElementById('detailContent');
       content.innerHTML = `
         <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold px-3 py-1 rounded-full ${colorObj.bg} ${colorObj.text}">
-              ${CATEGORIES[item.mainCat]} • ${subCatStr} (${colorObj.name})
-            </span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${colorObj.bg} ${colorObj.text}">
+                ${CATEGORIES[item.mainCat]} • ${subCatStr} (${colorObj.name})
+              </span>
+              ${groupBadge}
+            </div>
             <div class="flex gap-2">
-              <button onclick="openAddModal('${item.id}'); closeDetailModal();" class="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-xl hover:bg-purple-100">
-                수정
-              </button>
-              <button onclick="deleteCody('${item.id}')" class="text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-xl hover:bg-red-100">
-                삭제
-              </button>
+              <button onclick="openAddModal('${item.id}'); closeDetailModal();" class="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-xl hover:bg-purple-100">수정</button>
+              <button onclick="deleteCody('${item.id}')" class="text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-xl hover:bg-red-100">삭제</button>
             </div>
           </div>
 
@@ -1540,26 +1477,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="h-56 bg-slate-50 rounded-2xl p-2 flex flex-col items-center justify-center overflow-hidden border">
               <span class="text-[11px] font-bold text-slate-500 mb-1">대표 사진</span>
-              ${item.mainImg 
-                ? `<img src="${item.mainImg}" class="h-44 w-full object-contain">`
-                : `<p class="text-xs text-slate-400">사진 없음</p>`
-              }
+              ${item.mainImg ? `<img src="${item.mainImg}" class="h-44 w-full object-contain">` : `<p class="text-xs text-slate-400">사진 없음</p>`}
             </div>
             <div class="h-56 bg-purple-50/50 rounded-2xl p-2 flex flex-col items-center justify-center overflow-hidden border border-purple-100">
               <span class="text-[11px] font-bold text-purple-600 mb-1">프렌즈 카드</span>
-              ${item.friendCard 
-                ? `<img src="${item.friendCard}" class="h-44 w-full object-contain">`
-                : `<p class="text-xs text-slate-400">등록된 프렌즈 카드 없음</p>`
-              }
+              ${item.friendCard ? `<img src="${item.friendCard}" class="h-44 w-full object-contain">` : `<p class="text-xs text-slate-400">등록된 프렌즈 카드 없음</p>`}
             </div>
           </div>
 
-          <!-- QR CODES DISPLAY -->
           <div class="border-t border-pink-100 pt-3">
             <h4 class="text-xs font-black text-slate-700 mb-2 flex items-center gap-1">
               <i data-lucide="qr-code" class="w-4 h-4 text-pink-500"></i> 부위별 QR 코드 스캔 (클릭 시 고선명 확대)
             </h4>
-            
             <div class="grid grid-cols-5 gap-1.5 text-center">
               ${renderQrTabItem('전체', item.qrs?.all)}
               ${renderQrTabItem('악세', item.qrs?.acc)}
@@ -1569,12 +1498,16 @@
             </div>
           </div>
 
-          <!-- AUTOMATIC RECOLOR FAMILIES -->
-          ${recolorItems.length > 0 ? `
-            <div class="border-t border-pink-100 pt-3">
-              <h4 class="text-xs font-black text-purple-600 mb-2">
-                ✨ AI 자동 발견 유사 디자인 / 이로치 리컬러 (${recolorItems.length})
+          <div class="border-t border-pink-100 pt-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h4 class="text-xs font-black text-purple-600">
+                ✨ 라인그룹 / AI 자동 발견 이로치 (${recolorItems.length})
               </h4>
+              <button onclick="linkIntoDesignGroup('${item.id}', '${(item.designGroup || '').replace(/'/g, "\\'")}')" class="text-[11px] font-bold bg-purple-100 text-purple-700 hover:bg-purple-200 px-2.5 py-1 rounded-xl transition">
+                이 라인으로 묶기
+              </button>
+            </div>
+            ${recolorItems.length > 0 ? `
               <div class="flex gap-2 overflow-x-auto custom-scrollbar pb-2">
                 ${recolorItems.map(r => `
                   <div onclick="openDetailModal('${r.id}')" class="flex-shrink-0 w-24 bg-slate-50 rounded-xl p-1.5 border text-center cursor-pointer hover:border-pink-300">
@@ -1583,46 +1516,27 @@
                   </div>
                 `).join('')}
               </div>
-            </div>
-          ` : ''}
-
+            ` : `<p class="text-[11px] text-slate-400">연결된 이로치 후보가 없습니다. [이 라인으로 묶기]로 직접 지정할 수 있어요.</p>`}
+          </div>
         </div>
       `;
-
       document.getElementById('detailModal').classList.remove('hidden');
       lucide.createIcons({ root: content });
     }
 
     function renderQrTabItem(label, qrSrc) {
       if (!qrSrc) {
-        return `
-          <div class="bg-slate-100 rounded-xl p-2 text-center opacity-40">
-            <span class="text-[10px] font-bold text-slate-500 block">${label}</span>
-            <span class="text-[9px] text-slate-400">없음</span>
-          </div>
-        `;
+        return `<div class="bg-slate-100 rounded-xl p-2 text-center opacity-40"><span class="text-[10px] font-bold text-slate-500 block">${label}</span><span class="text-[9px] text-slate-400">없음</span></div>`;
       }
-      return `
-        <div onclick="showQrEnlarged('${qrSrc}', '${label}')" class="bg-pink-50 border border-pink-200 rounded-xl p-1.5 text-center cursor-pointer hover:bg-pink-100 transition">
-          <span class="text-[10px] font-bold text-pink-600 block mb-1">${label}</span>
-          <img src="${qrSrc}" class="w-10 h-10 object-cover mx-auto rounded qr-crisp">
-        </div>
-      `;
+      return `<div onclick="showQrEnlarged('${qrSrc}', '${label}')" class="bg-pink-50 border border-pink-200 rounded-xl p-1.5 text-center cursor-pointer hover:bg-pink-100 transition"><span class="text-[10px] font-bold text-pink-600 block mb-1">${label}</span><img src="${qrSrc}" class="w-10 h-10 object-cover mx-auto rounded qr-crisp"></div>`;
     }
 
     function showQrEnlarged(src, label) {
       const w = window.open("");
-      w.document.write(`
-        <body style="margin:0; background:#000; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; color:#fff; font-family:sans-serif;">
-          <h3 style="margin-bottom:10px;">${label} QR 코드</h3>
-          <img src="${src}" style="max-width:90%; max-height:80vh; border-radius:12px; background:#fff; padding:16px; image-rendering:pixelated; image-rendering:crisp-edges;">
-        </body>
-      `);
+      w.document.write(`<body style="margin:0; background:#000; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; color:#fff; font-family:sans-serif;"><h3 style="margin-bottom:10px;">${label} QR 코드</h3><img src="${src}" style="max-width:90%; max-height:80vh; border-radius:12px; background:#fff; padding:16px; image-rendering:pixelated; image-rendering:crisp-edges;"></body>`);
     }
 
-    function closeDetailModal() {
-      document.getElementById('detailModal').classList.add('hidden');
-    }
+    function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
 
     async function deleteCody(id) {
       if (confirm('이 코디를 정말로 삭제하시겠습니까?')) {
@@ -1635,42 +1549,41 @@
       if (confirm("⚠️ 모든 클라우드 코디 데이터를 삭제하시겠습니까?")) {
         const snapshot = await codiesCollection.get();
         const batch = db.batch();
-        snapshot.docs.forEach((doc) => {
-          batch.delete(doc.ref);
-        });
+        snapshot.docs.forEach((doc) => batch.delete(doc.ref));
         await batch.commit();
         alert("초기화되었습니다.");
       }
     }
 
     function exportOwnedPdf() {
-      let ownedItems = codyList.filter(c => c.isOwned);
+      const ownedItems = codyList.filter(c => c.isOwned);
       if (ownedItems.length === 0) {
         alert("보유 중(획득 완료)인 코디가 없습니다!");
         return;
       }
 
+      // 디자인 라인그룹(또는 정규화 이름) 기준으로 클러스터 키 부여해 PDF에서 이로치끼리 묶음
+      const clusterKeyOf = (item) => {
+        const g = (item.designGroup || '').trim();
+        if (g) return 'G:' + g;
+        const jp = normalizeCodyName(item.nameJp, true);
+        if (jp.length >= 3) return 'J:' + jp;
+        const kr = normalizeCodyName(item.nameKr, false);
+        return 'K:' + (kr || item.id);
+      };
+
+      const keyMinWeight = new Map();
+      ownedItems.forEach(item => {
+        const key = clusterKeyOf(item);
+        const w = getCategoryPriority(item.mainCat) * 10000 + getSubCatOrderWeight((item.subCats || []).join(', '));
+        if (!keyMinWeight.has(key) || w < keyMinWeight.get(key)) keyMinWeight.set(key, w);
+      });
+
       ownedItems.sort((a, b) => {
-        const pA = getCategoryPriority(a.mainCat);
-        const pB = getCategoryPriority(b.mainCat);
-        if (pA !== pB) return pA - pB;
-
-        const subA = (a.subCats || []).join(', ') || '';
-        const subB = (b.subCats || []).join(', ') || '';
-        const wA = getSubCatOrderWeight(subA);
-        const wB = getSubCatOrderWeight(subB);
-        if (wA !== wB) return wA - wB;
-
-        const groupA = a.designGroup || '';
-        const groupB = b.designGroup || '';
-        if (groupA && groupB && groupA === groupB) {
-          return (a.nameKr || '').localeCompare(b.nameKr || '', 'ko');
-        } else if (groupA && !groupB) {
-          return -1;
-        } else if (!groupA && groupB) {
-          return 1;
-        }
-
+        const kA = clusterKeyOf(a), kB = clusterKeyOf(b);
+        const cwA = keyMinWeight.get(kA), cwB = keyMinWeight.get(kB);
+        if (cwA !== cwB) return cwA - cwB;
+        if (kA !== kB) return kA.localeCompare(kB, 'ko');
         return (a.nameKr || '').localeCompare(b.nameKr || '', 'ko');
       });
 
@@ -1704,13 +1617,12 @@
 
       ownedItems.forEach(item => {
         const subStr = (item.subCats || (item.subCat ? [item.subCat] : [])).join(', ');
+        const groupLabel = item.designGroup ? ` [${item.designGroup}]` : '';
         html += `
           <div class="card">
-            <div class="img-box">
-              <img src="${item.mainImg || ''}" />
-            </div>
+            <div class="img-box"><img src="${item.mainImg || ''}" /></div>
             <div class="info">
-              <div class="cat">${CATEGORIES[item.mainCat] || ''} • ${subStr}</div>
+              <div class="cat">${CATEGORIES[item.mainCat] || ''} • ${subStr}${groupLabel}</div>
               <div class="name">${item.nameKr}</div>
               <div class="jp">${item.nameJp}</div>
               ${item.memo ? `<div class="memo">📝 ${item.memo}</div>` : ''}
@@ -1719,40 +1631,31 @@
         `;
       });
 
-      html += `
-          </div>
-          <script>
-            window.onload = function() { window.print(); }
-          <\/script>
-        </body>
-        </html>
-      `;
-
+      html += `</div><script>window.onload = function() { window.print(); }<\/script></body></html>`;
       printWin.document.write(html);
       printWin.document.close();
     }
 
     function exportData() {
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(codyList));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `aipri_cody_backup_${Date.now()}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", `aipri_cody_backup_${Date.now()}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     function importData(e) {
       const file = e.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = async (evt) => {
         try {
           const imported = JSON.parse(evt.target.result);
           if (Array.isArray(imported)) {
             let addedCount = 0;
-            for (let item of imported) {
+            for (const item of imported) {
               const docId = item.id || ('cody_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4));
               await codiesCollection.doc(docId).set(item, { merge: true });
               addedCount++;
