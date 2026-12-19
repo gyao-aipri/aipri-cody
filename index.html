@@ -370,7 +370,7 @@
         <div class="border-t border-pink-100 pt-3">
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-black text-purple-600">부위별 QR 코드 등록 (클릭 후 Ctrl+V 가능)</label>
-            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">550px 흑백 고선명 PNG</span>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">550px 그레이스케일 대비 보정</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
             <div id="qrBox_all" tabindex="0" onclick="setActiveQrTarget('all')" class="bg-pink-50/50 p-2 rounded-xl border-2 border-pink-100 focus:border-pink-500 flex flex-col justify-between cursor-pointer outline-none transition">
@@ -630,13 +630,16 @@
       reader.readAsDataURL(file);
     }
 
+    // QR 코드 전용: 0/255 이진화 대신 부드러운 그레이스케일 + 대비 보정으로 격자 뭉개짐 방지
     function processQrImageSharp(file, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
           const maxDim = 550;
-          let width = img.width, height = img.height;
+          let width = img.width;
+          let height = img.height;
+
           if (width > maxDim || height > maxDim) {
             if (width > height) {
               height = Math.round((height * maxDim) / width);
@@ -646,21 +649,26 @@
               height = maxDim;
             }
           }
+
           const canvas = document.createElement('canvas');
-          canvas.width = width; canvas.height = height;
+          canvas.width = width;
+          canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(img, 0, 0, width, height);
 
           const imgData = ctx.getImageData(0, 0, width, height);
           const d = imgData.data;
+          const contrast = 1.35;
           for (let i = 0; i < d.length; i += 4) {
             const gray = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-            const val = gray > 150 ? 255 : 0;
-            d[i] = d[i + 1] = d[i + 2] = val;
+            const adj = Math.max(0, Math.min(255, (gray - 128) * contrast + 128));
+            d[i] = d[i + 1] = d[i + 2] = adj;
             d[i + 3] = 255;
           }
           ctx.putImageData(imgData, 0, 0);
+
+          // 용량 초과가 잦으면 'image/jpeg', 0.9로 변경 가능
           callback(canvas.toDataURL('image/png'));
         };
         img.src = e.target.result;
@@ -810,7 +818,7 @@
       const datalist = document.getElementById('designGroupSuggestions');
       if (!datalist) return;
       const groups = [...new Set(codyList.map(c => (c.designGroup || '').trim()).filter(Boolean))];
-      datalist.innerHTML = groups.map(g => `<option value="${g.replace(/"/g, '"')}"></option>`).join('');
+      datalist.innerHTML = groups.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
     }
 
     function changePassword() {
@@ -1129,7 +1137,6 @@
       return layout;
     }
 
-    // 윤곽선(실루엣) 벡터 추출: 색상 변화가 커도 디자인 구조 비교에 유리
     function extractEdgeVector(img) {
       const size = 16;
       const canvas = document.createElement('canvas');
@@ -1153,7 +1160,6 @@
       return edges;
     }
 
-    // 이로치 탐지용 이름 정규화 (색상어·수식어·공백 제거)
     function normalizeCodyName(str, isJp = false) {
       if (!str) return '';
       let s = str.toLowerCase().trim();
@@ -1184,13 +1190,11 @@
         let score = 0;
         const cGroup = (c.designGroup || '').trim();
 
-        // 1. 사용자가 지정한 라인그룹이 정확히 일치하면 최우선
         if (targetGroup && cGroup && targetGroup === cGroup) {
           candidates.push({ item: c, score: 1000, reason: '라인그룹' });
           continue;
         }
 
-        // 2. 정규화된 이름 비교 (한글 / 일본어)
         const cKrNorm = normalizeCodyName(c.nameKr, false);
         const cJpNorm = normalizeCodyName(c.nameJp, true);
 
@@ -1201,7 +1205,6 @@
           score += 400;
         }
 
-        // 3. 윤곽선(엣지) 유사도 보조
         if (targetItem.edgeVec && c.edgeVec) {
           const edgeDiff = computeEdgeSimilarity(targetItem.edgeVec, c.edgeVec);
           if (edgeDiff < 24) score += 220;
@@ -1487,7 +1490,7 @@
 
           <div class="border-t border-pink-100 pt-3">
             <h4 class="text-xs font-black text-slate-700 mb-2 flex items-center gap-1">
-              <i data-lucide="qr-code" class="w-4 h-4 text-pink-500"></i> 부위별 QR 코드 스캔 (클릭 시 고선명 확대)
+              <i data-lucide="qr-code" class="w-4 h-4 text-pink-500"></i> 부위별 QR 코드 스캔 (클릭 시 확대)
             </h4>
             <div class="grid grid-cols-5 gap-1.5 text-center">
               ${renderQrTabItem('전체', item.qrs?.all)}
@@ -1533,7 +1536,12 @@
 
     function showQrEnlarged(src, label) {
       const w = window.open("");
-      w.document.write(`<body style="margin:0; background:#000; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; color:#fff; font-family:sans-serif;"><h3 style="margin-bottom:10px;">${label} QR 코드</h3><img src="${src}" style="max-width:90%; max-height:80vh; border-radius:12px; background:#fff; padding:16px; image-rendering:pixelated; image-rendering:crisp-edges;"></body>`);
+      w.document.write(`
+        <body style="margin:0; background:#000; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; color:#fff; font-family:sans-serif;">
+          <h3 style="margin-bottom:10px;">${label} QR 코드</h3>
+          <img src="${src}" style="max-width:90%; max-height:80vh; border-radius:12px; background:#fff; padding:16px;">
+        </body>
+      `);
     }
 
     function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
@@ -1562,7 +1570,6 @@
         return;
       }
 
-      // 디자인 라인그룹(또는 정규화 이름) 기준으로 클러스터 키 부여해 PDF에서 이로치끼리 묶음
       const clusterKeyOf = (item) => {
         const g = (item.designGroup || '').trim();
         if (g) return 'G:' + g;
